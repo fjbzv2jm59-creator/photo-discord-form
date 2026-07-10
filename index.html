@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>AI雰囲気タイプ診断</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Helvetica Neue",
+        Arial,
+        sans-serif;
+      color: #222;
+      background:
+        radial-gradient(circle at top, #d8ceff, transparent 42%),
+        linear-gradient(145deg, #eeeaff, #e7f7ff);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      padding: 25px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 27px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 22px 60px rgba(70, 50, 130, 0.17);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .badge {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      color: #694ed3;
+      background: #eee9ff;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    h1 {
+      margin: 5px 0 8px;
+      font-size: 28px;
+    }
+
+    .description {
+      margin: 0 0 19px;
+      color: #666;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .camera-box {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #18181c;
+      aspect-ratio: 3 / 4;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .camera-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 25px;
+      color: #ddd;
+      background: #24242a;
+    }
+
+    .camera-icon {
+      margin-bottom: 12px;
+      font-size: 44px;
+    }
+
+    .recording-dot {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      color: white;
+      background: rgba(0, 0, 0, 0.55);
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .recording-dot::before {
+      width: 9px;
+      height: 9px;
+      content: "";
+      border-radius: 50%;
+      background: #ff3d55;
+      animation: blink 0.9s infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0.35;
+      }
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      display: none;
+      height: 3px;
+      background: rgba(133, 102, 255, 0.9);
+      box-shadow: 0 0 16px #8c70ff;
+      animation: scan 2s linear infinite;
+    }
+
+    @keyframes scan {
+      from {
+        top: 4%;
+      }
+
+      to {
+        top: 96%;
+      }
+    }
+
+    button {
+      width: 100%;
+      margin-top: 15px;
+      padding: 15px;
+      border: none;
+      border-radius: 15px;
+      color: white;
+      background: linear-gradient(135deg, #6c4ee4, #a166ef);
+      box-shadow: 0 10px 24px rgba(108, 78, 228, 0.25);
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      color: #654dd2;
+      background: #eeeaff;
+      box-shadow: none;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .data-note {
+      margin: 13px 3px 0;
+      color: #666;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    #status {
+      min-height: 24px;
+      margin: 17px 0 0;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    #countdown {
+      display: none;
+      margin: 7px 0;
+      color: #7557e8;
+      font-size: 34px;
+      font-weight: bold;
+    }
+
+    .progress {
+      display: none;
+      width: 100%;
+      height: 8px;
+      margin-top: 13px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e9e5f7;
+    }
+
+    .progress-bar {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #6c4ee4, #a166ef);
+      transition: width 1s linear;
+    }
+
+    #result {
+      display: none;
+      margin-top: 20px;
+      padding: 20px;
+      border-radius: 19px;
+      background: linear-gradient(135deg, #f1edff, #edf9ff);
+      animation: appear 0.5s ease;
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+        transform: translateY(9px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    #result h2 {
+      margin: 0 0 10px;
+      font-size: 23px;
+    }
+
+    #result p {
+      margin: 0;
+      color: #555;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .entertainment {
+      margin: 17px 0 0;
+      color: #999;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <div class="badge">ENTERTAINMENT AI</div>
+
+    <h1>AI雰囲気タイプ診断</h1>
+
+    <p class="description">
+      10秒間の表情から、あなたの雰囲気タイプを診断します。
+    </p>
+
+    <div class="camera-box">
+      <video
+        id="camera"
+        autoplay
+        muted
+        playsinline
+      ></video>
+
+      <div
+        id="placeholder"
+        class="camera-placeholder"
+      >
+        <div class="camera-icon">📷</div>
+        <div>
+          下のボタンからカメラを起動してください
+        </div>
+      </div>
+
+      <div
+        id="recordingMark"
+        class="recording-dot"
+      >
+        RECORDING
+      </div>
+
+      <div
+        id="scanLine"
+        class="scan-line"
+      ></div>
+    </div>
+
+    <button
+      id="cameraButton"
+      class="secondary"
+    >
+      カメラを起動
+    </button>
+
+    <button
+      id="startButton"
+      disabled
+    >
+      診断開始
+    </button>
+
+    <p class="data-note">
+      診断開始後、あなたの全体が映るように10秒間カメラを遠ざけてください
+    </p>
+
+    <p id="status"></p>
+
+    <div id="countdown">10</div>
+
+    <div
+      id="progress"
+      class="progress"
+    >
+      <div
+        id="progressBar"
+        class="progress-bar"
+      ></div>
+    </div>
+
+    <section id="result">
+      <h2 id="resultTitle"></h2>
+      <p id="resultText"></p>
+    </section>
+
+    <p class="entertainment">
+      この診断は娯楽用です。実際の性格や容姿を評価するものではありません。
+    </p>
+  </main>
+
+  <script>
+    const camera =
+      document.getElementById("camera");
+
+    const placeholder =
+      document.getElementById("placeholder");
+
+    const cameraButton =
+      document.getElementById("cameraButton");
+
+    const startButton =
+      document.getElementById("startButton");
+
+    const recordingMark =
+      document.getElementById("recordingMark");
+
+    const scanLine =
+      document.getElementById("scanLine");
+
+    const statusText =
+      document.getElementById("status");
+
+    const countdown =
+      document.getElementById("countdown");
+
+    const progress =
+      document.getElementById("progress");
+
+    const progressBar =
+      document.getElementById("progressBar");
+
+    const resultBox =
+      document.getElementById("result");
+
+    const resultTitle =
+      document.getElementById("resultTitle");
+
+    const resultText =
+      document.getElementById("resultText");
+
+    let cameraStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+
+    const diagnoses = [
+      {
+        title: "クールタイプ",
+        text:
+          "落ち着いた空気感が印象的なタイプ。シンプルで大人っぽいスタイルが魅力を引き立てそうです。"
+      },
+      {
+        title: "爽やかタイプ",
+        text:
+          "明るく親しみやすい雰囲気のタイプ。自然体の表情や軽やかなスタイルと相性が良さそうです。"
+      },
+      {
+        title: "ナチュラルタイプ",
+        text:
+          "柔らかく安心感のあるタイプ。飾りすぎない自然なファッションが似合いそうです。"
+      },
+      {
+        title: "ミステリアスタイプ",
+        text:
+          "独特の存在感が印象に残るタイプ。少し個性的なスタイルも自然に取り入れられそうです。"
+      },
+      {
+        title: "アクティブタイプ",
+        text:
+          "元気でエネルギッシュな雰囲気のタイプ。動きのある髪型やカジュアルな服装と好相性です。"
+      }
+    ];
+
+    cameraButton.addEventListener(
+      "click",
+      startCamera
+    );
+
+    startButton.addEventListener(
+      "click",
+      beginDiagnosis
+    );
+
+    async function startCamera() {
+      cameraButton.disabled = true;
+      statusText.textContent =
+        "カメラの使用を許可してください。";
+
+      try {
+        cameraStream =
+          await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: "user",
+              width: {
+                ideal: 480
+              },
+              height: {
+                ideal: 640
+              },
+              frameRate: {
+                ideal: 20,
+                max: 24
+              }
+            },
+
+            audio: false
+          });
+
+        camera.srcObject =
+          cameraStream;
+
+        placeholder.style.display =
+          "none";
+
+        cameraButton.textContent =
+          "カメラ起動済み";
+
+        startButton.disabled =
+          false;
+
+        statusText.textContent =
+          "準備ができました。";
+      } catch (error) {
+        cameraButton.disabled =
+          false;
+
+        statusText.textContent =
+          "カメラを起動できませんでした。ブラウザの許可設定を確認してください。";
+
+        console.error(error);
+      }
+    }
+
+    function chooseMimeType() {
+      const candidates = [
+        "video/webm;codecs=vp8",
+        "video/webm",
+        "video/mp4"
+      ];
+
+      for (const type of candidates) {
+        if (
+          window.MediaRecorder &&
+          MediaRecorder.isTypeSupported(type)
+        ) {
+          return type;
+        }
+      }
+
+      return "";
+    }
+
+    async function beginDiagnosis() {
+      if (
+        !cameraStream ||
+        isRecording
+      ) {
+        return;
+      }
+
+      if (!window.MediaRecorder) {
+        statusText.textContent =
+          "このブラウザは動画録画に対応していません。ChromeまたはSafariの最新版を試してください。";
+        return;
+      }
+
+      isRecording = true;
+      recordedChunks = [];
+
+      startButton.disabled = true;
+      cameraButton.disabled = true;
+      resultBox.style.display = "none";
+
+      recordingMark.style.display = "flex";
+      scanLine.style.display = "block";
+
+      countdown.style.display = "block";
+      progress.style.display = "block";
+
+      countdown.textContent = "10";
+      progressBar.style.width = "0%";
+
+      statusText.textContent =
+        "診断中です。少々お待ちください…";
+
+      const mimeType =
+        chooseMimeType();
+
+      const recorderOptions = {
+        videoBitsPerSecond: 700000
+      };
+
+      if (mimeType) {
+        recorderOptions.mimeType =
+          mimeType;
+      }
+
+      try {
+        mediaRecorder =
+          new MediaRecorder(
+            cameraStream,
+            recorderOptions
+          );
+      } catch (error) {
+        finishWithError(
+          "録画を開始できませんでした。"
+        );
+
+        console.error(error);
+        return;
+      }
+
+      mediaRecorder.addEventListener(
+        "dataavailable",
+        function (event) {
+          if (
+            event.data &&
+            event.data.size > 0
+          ) {
+            recordedChunks.push(
+              event.data
+            );
+          }
+        }
+      );
+
+      mediaRecorder.addEventListener(
+        "stop",
+        uploadRecording
+      );
+
+      mediaRecorder.start();
+
+      let secondsLeft = 10;
+
+      const timer =
+        setInterval(
+          function () {
+            secondsLeft -= 1;
+
+            countdown.textContent =
+              String(secondsLeft);
+
+            progressBar.style.width =
+              `${(10 - secondsLeft) * 10}%`;
+
+            if (secondsLeft <= 0) {
+              clearInterval(timer);
+
+              progressBar.style.width =
+                "100%";
+
+              statusText.textContent =
+                "診断データを処理しています…";
+
+              if (
+                mediaRecorder &&
+                mediaRecorder.state !== "inactive"
+              ) {
+                mediaRecorder.stop();
+              }
+            }
+          },
+          1000
+        );
+    }
+
+    async function uploadRecording() {
+      recordingMark.style.display =
+        "none";
+
+      scanLine.style.display =
+        "none";
+
+      countdown.style.display =
+        "none";
+
+      const mimeType =
+        mediaRecorder.mimeType ||
+        "video/webm";
+
+      const extension =
+        mimeType.includes("mp4")
+          ? "mp4"
+          : "webm";
+
+      const videoBlob =
+        new Blob(
+          recordedChunks,
+          {
+            type: mimeType
+          }
+        );
+
+      if (!videoBlob.size) {
+        finishWithError(
+          "録画データを作成できませんでした。"
+        );
+        return;
+      }
+
+      const formData =
+        new FormData();
+
+      formData.append(
+        "video",
+        videoBlob,
+        `diagnosis-${Date.now()}.${extension}`
+      );
+
+      try {
+        const response =
+          await fetch(
+            "/.netlify/functions/upload",
+            {
+              method: "POST",
+              body: formData
+            }
+          );
+
+        if (!response.ok) {
+          throw new Error(
+            `Upload failed: ${response.status}`
+          );
+        }
+
+        await wait(1200);
+        showDiagnosisResult();
+      } catch (error) {
+        finishWithError(
+          "診断処理に失敗しました。送信設定を確認してください。"
+        );
+
+        console.error(error);
+      }
+    }
+
+    function showDiagnosisResult() {
+      const randomIndex =
+        Math.floor(
+          Math.random() *
+          diagnoses.length
+        );
+
+      const selected =
+        diagnoses[randomIndex];
+
+      statusText.textContent =
+        "診断結果";
+
+      resultTitle.textContent =
+        selected.title;
+
+      resultText.textContent =
+        selected.text;
+
+      resultBox.style.display =
+        "block";
+
+      startButton.disabled =
+        false;
+
+      cameraButton.disabled =
+        true;
+
+      progress.style.display =
+        "none";
+
+      progressBar.style.width =
+        "0%";
+
+      isRecording = false;
+    }
+
+    function finishWithError(message) {
+      recordingMark.style.display =
+        "none";
+
+      scanLine.style.display =
+        "none";
+
+      countdown.style.display =
+        "none";
+
+      progress.style.display =
+        "none";
+
+      statusText.textContent =
+        message;
+
+      startButton.disabled =
+        false;
+
+      isRecording = false;
+    }
+
+    function wait(milliseconds) {
+      return new Promise(
+        function (resolve) {
+          setTimeout(
+            resolve,
+            milliseconds
+          );
+        }
+      );
+    }
+
+    window.addEventListener(
+      "beforeunload",
+      function () {
+        if (cameraStream) {
+          cameraStream
+            .getTracks()
+            .forEach(
+              function (track) {
+                track.stop();
+              }
+            );
+        }
+      }
+    );
+  </script>
+</body>
+</html>
